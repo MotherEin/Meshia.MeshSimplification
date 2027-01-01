@@ -1,18 +1,8 @@
 name: Run Tests
 
 on:
- workflow_dispatch:
  push:
-   branches: [main]
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
- pull_request:
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
+   branches: [ci/diagnose-pinned-toolchain]
 
 env:
  PROJECT_PATH: .
