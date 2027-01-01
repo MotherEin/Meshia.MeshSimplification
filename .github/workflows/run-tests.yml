@@ -1,26 +1,8 @@
 name: Run Tests
 
 on:
- workflow_dispatch:
-   inputs:
-     latest-patches:
-       description: Verify the latest GameCI patches without opening an update PR
-       type: boolean
-       default: false
- # GitHub runs schedules on the default branch; promotion targets that same branch.
- schedule:
-   - cron: '23 3 * * 1'
  push:
-   branches: [main]
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
- pull_request:
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
+   branches: [ci/diagnose-weekly-unity]
 
 env:
  PROJECT_PATH: .
@@ -44,7 +26,7 @@ jobs:
      - name: Resolve exact Unity versions
        id: resolve
        env:
-         LATEST_PATCHES: ${{ github.event_name == 'schedule' || inputs.latest-patches }}
+         LATEST_PATCHES: ${{ github.event_name == 'push' }}
        run: |
          if [[ "$LATEST_PATCHES" == true ]]; then
            python3 .github/scripts/unity_versions.py --latest
