@@ -1,30 +1,12 @@
 name: Run Tests
 
 on:
- workflow_dispatch:
-   inputs:
-     latest-patches:
-       description: Verify the latest GameCI patches and report suggested pins
-       type: boolean
-       default: false
- # GitHub starts scheduled runs on main; weekly tests use develop.
- schedule:
-   - cron: '23 3 * * 1'
  push:
-   branches: [main]
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
- pull_request:
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
+   branches: [ci/diagnose-weekly-official-lts]
 
 env:
  PROJECT_PATH: .
- WEEKLY_BASE_BRANCH: develop
+ WEEKLY_BASE_BRANCH: ci/diagnose-weekly-official-lts
  PACKAGE_PATH: ./Packages/${{ github.event.repository.name }}
 
 jobs:
@@ -40,7 +22,7 @@ jobs:
    steps:
      - uses: actions/checkout@v7.0.1
        with:
-         ref: ${{ github.event_name == 'schedule' && env.WEEKLY_BASE_BRANCH || '' }}
+         ref: ${{ github.event_name == 'push' && env.WEEKLY_BASE_BRANCH || '' }}
          persist-credentials: false
      - uses: actions/setup-dotnet@v6.1.0
        with:
@@ -48,8 +30,8 @@ jobs:
      - name: Resolve exact Unity versions
        id: resolve
        env:
-         UNITY_SUPPORTED_LTS_VERSIONS: ${{ vars.UNITY_SUPPORTED_LTS_VERSIONS }}
-         LATEST_PATCHES: ${{ github.event_name == 'schedule' || inputs.latest-patches }}
+         UNITY_SUPPORTED_LTS_VERSIONS: ${{ '["6000.3.31f1","6000.7.1f1"]' }}
+         LATEST_PATCHES: ${{ github.event_name == 'push' }}
        run: |
          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
          if [[ "$LATEST_PATCHES" == true ]]; then
@@ -110,7 +92,7 @@ jobs:
      - name: Checkout repository
        uses: actions/checkout@v7.0.1
        with:
-         ref: ${{ github.event_name == 'schedule' && needs.resolve-unity-versions.outputs.commit || '' }}
+         ref: ${{ github.event_name == 'push' && needs.resolve-unity-versions.outputs.commit || '' }}
          path: ${{ env.PACKAGE_PATH }}
          submodules: recursive
          
