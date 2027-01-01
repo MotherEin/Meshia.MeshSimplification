@@ -1,18 +1,8 @@
 name: Run Tests
 
 on:
- workflow_dispatch:
  push:
-   branches: [main]
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
- pull_request:
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
+   branches: [ci/diagnose-unity-disk-space]
 
 env:
  PROJECT_PATH: .
@@ -53,18 +43,6 @@ jobs:
             - com.vrchat.base
            
    steps:
-     - name: Free disk space for Unity Docker image
-       uses: jlumbroso/free-disk-space@v1.3.1
-       with:
-         # Unity and its SDKs run inside Docker; these host SDKs are unused.
-         android: true
-         dotnet: true
-         haskell: true
-         large-packages: false
-         docker-images: false
-         tool-cache: false
-         swap-storage: false
-
      - name: Create package testing project
        uses: RamType0/create-unity-project@v0.2.0
        with: 
@@ -135,6 +113,9 @@ jobs:
          git init --initial-branch=ci-generated-project
          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --allow-empty -m "Initialize generated Unity test project"
 
+     - name: Measure disk space before Unity
+       run: df -BG --output=target,avail / /var/lib/docker "$GITHUB_WORKSPACE"
+
      - uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
        id: tests
        env:
@@ -151,6 +132,10 @@ jobs:
          checkName: ${{ matrix.testMode }} on ${{ matrix.unityVersion }}${{ matrix.vpmPackages[0] != null && ' with VPM packages ' || '' }}${{ join(matrix.vpmPackages, ', ') }} Test Results
          coverageOptions: 'generateAdditionalMetrics;generateHtmlReport;generateBadgeReport;assemblyFilters:+Meshia.MeshSimplification.*'
          projectPath: ${{ env.PROJECT_PATH }}
+
+     - name: Measure disk space after Unity
+       if: always()
+       run: df -BG --output=target,avail / /var/lib/docker "$GITHUB_WORKSPACE"
 
      - uses: actions/upload-artifact@v4
        if: always() && steps.tests.outputs.artifactsPath != ''
