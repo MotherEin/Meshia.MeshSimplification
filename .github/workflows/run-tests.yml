@@ -1,18 +1,8 @@
 name: Run Tests
 
 on:
- workflow_dispatch:
  push:
-   branches: [main]
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
- pull_request:
-   paths-ignore:
-     - '.docfx/**'
-     - '*.md'
-     - '.gitignore'
+   branches: [ci/diagnose-library-playmode]
 
 env:
  PROJECT_PATH: .
@@ -31,26 +21,10 @@ jobs:
    strategy:
      fail-fast: false
      matrix:
-       unityVersion:
-         - 6000.0.51f1
-         - 6000.1.8f1
-       testMode:
-         - playmode
-         - standalone
-       vpmPackages:
-         - []
-       include:
-         - unityVersion: 2022.3.22f1
-           testMode: editmode
-           vpmPackages: 
-            - com.vrchat.base
-            - nadena.dev.ndmf
-         - unityVersion: 2022.3.22f1
-           testMode: editmode
-           vpmPackages: 
-            - nadena.dev.modular-avatar
-            - com.vrchat.base
-           
+       unityVersion: [6000.1.8f1]
+       testMode: [playmode]
+       vpmPackages: [[]]
+
    steps:
      - name: Free disk space for Unity Docker image
        uses: jlumbroso/free-disk-space@v1.3.1
@@ -132,12 +106,12 @@ jobs:
          git add .
          git reset --hard
 
-     - uses: actions/cache@v3
+     - name: Cache Unity Library
+       uses: actions/cache@v4
        with:
          path: ${{ env.PROJECT_PATH }}/Library
-         key: Library-${{ hashFiles('${{ env.PROJECT_PATH }}/Assets/**', '${{ env.PROJECT_PATH }}/Packages/**', '${{ env.PROJECT_PATH }}/ProjectSettings/**') }}
-         restore-keys: |
-           Library-
+         # Never restore a Library from another editor, test mode, VPM configuration, or project revision.
+         key: unity-library-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.unityVersion }}-${{ matrix.testMode }}-vpm${{ join(matrix.vpmPackages, '-') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
 
      - name: Initialize generated project Git metadata
        working-directory: ${{ env.PROJECT_PATH }}
